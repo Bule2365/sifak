@@ -75,3 +75,30 @@ class AuthenticationTest(TestCase):
         url = reverse('accounts:logout')
         response = self.client.get(url)
         self.assertEqual(response.status_code, 302)
+
+
+class AdminUserManagementTest(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_superuser(
+            'admin', 'admin@kampus.ac.id', 'admin123'
+        )
+        self.mahasiswa = User.objects.create_user(
+            'mahasiswa1', 'm1@kampus.ac.id', 'TestPass123',
+            role=User.ROLE_MAHASISWA,
+        )
+
+    def test_admin_can_change_user_role(self):
+        self.client.login(username='admin', password='admin123')
+        url = reverse('accounts:admin_users')
+        response = self.client.post(url, {
+            'user_id': self.mahasiswa.pk,
+            'role': User.ROLE_PETUGAS,
+        })
+        self.assertRedirects(response, url)
+        self.mahasiswa.refresh_from_db()
+        self.assertEqual(self.mahasiswa.role, User.ROLE_PETUGAS)
+
+    def test_health_check(self):
+        response = self.client.get('/health')
+        self.assertEqual(response.status_code, 200)
+        self.assertJSONEqual(response.content, {'status': 'ok'})

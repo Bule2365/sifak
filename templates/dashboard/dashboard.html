@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 1.5rem;">Dashboard SIFAK</h1>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.total }}</div>
+        <div class="stat-label">Total Laporan</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.baru }}</div>
+        <div class="stat-label">Baru</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.diverifikasi }}</div>
+        <div class="stat-label">Diverifikasi</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.diproses }}</div>
+        <div class="stat-label">Diproses</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.selesai }}</div>
+        <div class="stat-label">Selesai</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.ditolak }}</div>
+        <div class="stat-label">Ditolak</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.tinggi }}</div>
+        <div class="stat-label">Prioritas Tinggi</div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+    <div class="detail-card">
+        <div class="detail-header">
+            <h2>Distribusi Berdasarkan Kategori</h2>
+        </div>
+        <div class="detail-body" style="padding: 1rem;">
+            {% if category_dist %}
+                <ul style="list-style: none; padding: 0;">
+                    {% for item in category_dist %}
+                        <li style="margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center;">
+                            <span>{{ item.category__name|default:"Tanpa Kategori" }}</span>
+                            <span style="font-weight: 600; color: var(--primary);">{{ item.count }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p style="text-align: center; color: var(--text-muted);">Belum ada data.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="detail-card">
+        <div class="detail-header">
+            <h2>Distribusi Berdasarkan Status</h2>
+        </div>
+        <div class="detail-body" style="padding: 1rem;">
+            {% if status_dist %}
+                <ul style="list-style: none; padding: 0;">
+                    {% for item in status_dist %}
+                        <li style="margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center;">
+                            <span>{{ item.status }}</span>
+                            <span style="font-weight: 600; color: var(--primary);">{{ item.count }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p style="text-align: center; color: var(--text-muted);">Belum ada data.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if recent_tickets %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nomor Tiket</th>
+                    <th>Judul</th>
+                    <th>Status</th>
+                    <th>Prioritas</th>
+                    <th>Dibuat Pada</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticket in recent_tickets %}
+                    <tr>
+                        <td><a href="{% url 'reports:ticket_detail' ticket.pk %}">{{ ticket.ticket_number }}</a></td>
+                        <td>{{ ticket.title }}</td>
+                        <td><span class="badge badge-{{ ticket.status|lower }}">{{ ticket.get_status_display }}</span></td>
+                        <td><span class="badge badge-{{ ticket.priority|lower }}">{{ ticket.get_priority_display }}</span></td>
+                        <td>{{ ticket.created_at|date:"d M Y H:i" }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% endblock %}

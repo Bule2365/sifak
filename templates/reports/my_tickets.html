@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}Laporan Saya{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 1rem;">Laporan Saya</h1>
+<a href="{% url 'reports:create_ticket' %}" class="btn btn-primary btn-sm" style="margin-bottom: 1.5rem;">+ Buat Laporan Baru</a>
+
+<div class="filters">
+    <form method="get" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: flex-end;">
+        <div class="form-group" style="margin-bottom: 0;">
+            <label style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;">Cari</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Nomor tiket atau judul" style="width: 220px;">
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+            <label style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;">Status</label>
+            <select name="status" class="form-control" style="width: 150px;">
+                <option value="">Semua</option>
+                {% for val, label in status_choices %}
+                    <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+            <label style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;">Kategori</label>
+            <select name="category" class="form-control" style="width: 150px;">
+                <option value="">Semua</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.pk }}" {% if category_filter|stringformat:"s" == cat.pk|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+            <label style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;">Prioritas</label>
+            <select name="priority" class="form-control" style="width: 130px;">
+                <option value="">Semua</option>
+                {% for val, label in priority_choices %}
+                    <option value="{{ val }}" {% if priority_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{% url 'reports:my_tickets' %}" class="btn btn-secondary">Reset</a>
+    </form>
+</div>
+
+{% if page_obj.object_list %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nomor Tiket</th>
+                    <th>Judul</th>
+                    <th>Kategori</th>
+                    <th>Lokasi</th>
+                    <th>Status</th>
+                    <th>Prioritas</th>
+                    <th>Dibuat Pada</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticket in page_obj %}
+                    <tr>
+                        <td><a href="{% url 'reports:ticket_detail' ticket.pk %}">{{ ticket.ticket_number }}</a></td>
+                        <td>{{ ticket.title }}</td>
+                        <td>{{ ticket.category.name }}</td>
+                        <td>{{ ticket.location }}</td>
+                        <td><span class="badge badge-{{ ticket.status|lower }}">{{ ticket.get_status_display }}</span></td>
+                        <td><span class="badge badge-{{ ticket.priority|lower }}">{{ ticket.get_priority_display }}</span></td>
+                        <td>{{ ticket.created_at|date:"d M Y H:i" }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+            <a href="?q={{ q }}&status={{ status_filter }}&category={{ category_filter }}&priority={{ priority_filter }}&page={{ page_obj.previous_page_number }}">Sebelumnya</a>
+        {% endif %}
+        <span class="current">Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+            <a href="?q={{ q }}&status={{ status_filter }}&category={{ category_filter }}&priority={{ priority_filter }}&page={{ page_obj.next_page_number }}">Selanjutnya</a>
+        {% endif %}
+    </div>
+    <p style="margin-top: 0.5rem; color: var(--text-muted); font-size: 0.9rem;">
+        Menampilkan {{ page_obj.start_index }} hingga {{ page_obj.end_index }} dari {{ page_obj.paginator.count }} laporan.
+    </p>
+{% else %}
+    <div class="empty-state">
+        <p>Belum ada laporan.</p>
+    </div>
+{% endif %}
+{% endblock %}

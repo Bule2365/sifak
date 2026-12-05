@@ -1,0 +1,62 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SIFAK{% endblock %} - Sistem Informasi Fasilitas dan Keluhan Kampus</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <span class="brand-text">SIFAK</span>
+            </div>
+            <nav class="sidebar-nav">
+                {% if user.is_authenticated %}
+                    {% if user.is_mahasiswa %}
+                        <a href="{% url 'reports:dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a>
+                        <a href="{% url 'reports:my_tickets' %}" class="nav-item {% if request.resolver_match.url_name == 'my_tickets' %}active{% endif %}">Laporan Saya</a>
+                        <a href="{% url 'reports:create_ticket' %}" class="nav-item {% if request.resolver_match.url_name == 'create_ticket' %}active{% endif %}">Buat Laporan</a>
+                    {% elif user.is_petugas or user.is_superuser %}
+                        <a href="{% url 'reports:dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a>
+                        <a href="{% url 'reports:all_tickets' %}" class="nav-item {% if request.resolver_match.url_name == 'all_tickets' %}active{% endif %}">Semua Laporan</a>
+                    {% endif %}
+                    <a href="{% url 'accounts:logout' %}" class="nav-item nav-logout">Keluar</a>
+                {% endif %}
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-nav">
+                <button class="menu-toggle" id="menuToggle">&#9776;</button>
+                <div class="top-nav-right">
+                    {% if user.is_authenticated %}
+                        <span class="user-info">{{ user.get_full_name|default:user.username }}</span>
+                        <span class="user-role">{{ user.get_role_display }}</span>
+                    {% endif %}
+                </div>
+            </header>
+
+            {% if messages %}
+                <div class="messages-container">
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="page-content">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.getElementById('menuToggle')?.addEventListener('click', function() {
+            document.querySelector('.sidebar').classList.toggle('open');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Daftar{% endblock %}
+
+{% block content %}
+<div class="form-container" style="margin: 2rem auto;">
+    <h2 style="margin-bottom: 1.5rem; color: var(--primary);">Daftar Akun Mahasiswa</h2>
+    <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-error">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="form-group">
+            <label for="id_username">Username</label>
+            {{ form.username }}
+            {% if form.username.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.username.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="form-group">
+            <label for="id_first_name">Nama Depan</label>
+            {{ form.first_name }}
+            {% if form.first_name.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.first_name.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="form-group">
+            <label for="id_last_name">Nama Belakang</label>
+            {{ form.last_name }}
+            {% if form.last_name.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.last_name.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="form-group">
+            <label for="id_email">Email</label>
+            {{ form.email }}
+            {% if form.email.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.email.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="form-group">
+            <label for="id_password1">Kata Sandi</label>
+            {{ form.password1 }}
+            {% if form.password1.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.password1.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="form-group">
+            <label for="id_password2">Konfirmasi Kata Sandi</label>
+            {{ form.password2 }}
+            {% if form.password2.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.password2.errors }}</div>
+            {% endif %}
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Daftar</button>
+    </form>
+    <p style="margin-top: 1rem; text-align: center; color: var(--text-muted);">
+        Sudah punya akun? <a href="{% url 'accounts:login' %}">Masuk</a>
+    </p>
+</div>
+{% endblock %}

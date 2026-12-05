@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block title %}Tiket {{ ticket.ticket_number }}{% endblock %}
+
+{% block content %}
+<div class="detail-card">
+    <div class="detail-header">
+        <div>
+            <h2>{{ ticket.title }}</h2>
+            <div class="ticket-number">{{ ticket.ticket_number }}</div>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+            <span class="badge badge-{{ ticket.status|lower }}">{{ ticket.get_status_display }}</span>
+            <span class="badge badge-{{ ticket.priority|lower }}">{{ ticket.get_priority_display }}</span>
+        </div>
+    </div>
+    <div class="detail-body">
+        <div class="detail-field">
+            <label>Kategori</label>
+            <p>{{ ticket.category.name }}</p>
+        </div>
+        <div class="detail-field">
+            <label>Lokasi</label>
+            <p>{{ ticket.location }}</p>
+        </div>
+        <div class="detail-field">
+            <label>Pelapor</label>
+            <p>{{ ticket.reporter.get_full_name|default:ticket.reporter.username }}</p>
+        </div>
+        <div class="detail-field">
+            <label>Ditugaskan Kepada</label>
+            <p>{{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username|default:"Belum ditugaskan" }}</p>
+        </div>
+        <div class="detail-field">
+            <label>Deskripsi</label>
+            <p style="white-space: pre-wrap;">{{ ticket.description }}</p>
+        </div>
+        <div class="detail-field">
+            <label>Dibuat Pada</label>
+            <p>{{ ticket.created_at|date:"d M Y H:i" }}</p>
+        </div>
+        <div class="detail-field">
+            <label>Diperbarui Pada</label>
+            <p>{{ ticket.updated_at|date:"d M Y H:i" }}</p>
+        </div>
+    </div>
+</div>
+
+<h2 style="margin-bottom: 1rem;">Riwayat Penanganan</h2>
+{% if histories %}
+    {% for history in histories %}
+        <div class="history-item">
+            <div class="history-meta">
+                <strong>{{ history.updated_by.get_full_name|default:history.updated_by.username|default:"Sistem" }}</strong>
+                <span style="margin-left: 0.5rem; color: var(--text-muted);">{{ history.created_at|date:"d M Y H:i" }}</span>
+                {% if history.old_status %}
+                    <span style="margin-left: 0.5rem;">{{ history.old_status }} &rarr; {{ history.new_status }}</span>
+                {% else %}
+                    <span style="margin-left: 0.5rem;">Status: {{ history.new_status }}</span>
+                {% endif %}
+            </div>
+            {% if history.note %}
+                <div class="history-note">{{ history.note }}</div>
+            {% endif %}
+        </div>
+    {% endfor %}
+{% else %}
+    <div class="empty-state">
+        <p>Belum ada riwayat penanganan.</p>
+    </div>
+{% endif %}
+
+{% if user.is_petugas or user.is_superuser %}
+    <div class="actions" style="margin-top: 2rem;">
+        <a href="{% url 'reports:ticket_update_status' ticket.pk %}" class="btn btn-primary">Perbarui Status</a>
+        <a href="{% url 'reports:my_tickets' %}" class="btn btn-secondary">Kembali</a>
+    </div>
+{% else %}
+    <div class="actions" style="margin-top: 2rem;">
+        <a href="{% url 'reports:my_tickets' %}" class="btn btn-secondary">Kembali ke Daftar Laporan</a>
+    </div>
+{% endif %}
+{% endblock %}

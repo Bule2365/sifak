@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}Semua Laporan{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 1rem;">Semua Laporan</h1>
+<a href="{% url 'reports:export_csv' %}" class="btn btn-success btn-sm" style="margin-bottom: 1.5rem;">Ekspor CSV</a>
+
+<div class="filters">
+    <form method="get" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: flex-end;">
+        <div class="form-group" style="margin-bottom: 0;">
+            <label style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;">Cari</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Nomor tiket atau judul" style="width: 220px;">
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+            <label style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;">Status</label>
+            <select name="status" class="form-control" style="width: 150px;">
+                <option value="">Semua</option>
+                {% for val, label in status_choices %}
+                    <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+            <label style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;">Kategori</label>
+            <select name="category" class="form-control" style="width: 150px;">
+                <option value="">Semua</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.pk }}" {% if category_filter|stringformat:"s" == cat.pk|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+            <label style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;">Prioritas</label>
+            <select name="priority" class="form-control" style="width: 130px;">
+                <option value="">Semua</option>
+                {% for val, label in priority_choices %}
+                    <option value="{{ val }}" {% if priority_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+            <label style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;">Dari Tanggal</label>
+            <input type="date" name="date_from" value="{{ date_from }}" class="form-control" style="width: 140px;">
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+            <label style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;">Sampai Tanggal</label>
+            <input type="date" name="date_to" value="{{ date_to }}" class="form-control" style="width: 140px;">
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{% url 'reports:all_tickets' %}" class="btn btn-secondary">Reset</a>
+    </form>
+</div>
+
+{% if tickets.object_list %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nomor Tiket</th>
+                    <th>Judul</th>
+                    <th>Pelapor</th>
+                    <th>Kategori</th>
+                    <th>Lokasi</th>
+                    <th>Status</th>
+                    <th>Prioritas</th>
+                    <th>Ditugaskan Kepada</th>
+                    <th>Dibuat Pada</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticket in tickets %}
+                    <tr>
+                        <td><a href="{% url 'reports:ticket_detail' ticket.pk %}">{{ ticket.ticket_number }}</a></td>
+                        <td>{{ ticket.title }}</td>
+                        <td>{{ ticket.reporter.get_full_name|default:ticket.reporter.username }}</td>
+                        <td>{{ ticket.category.name }}</td>
+                        <td>{{ ticket.location }}</td>
+                        <td><span class="badge badge-{{ ticket.status|lower }}">{{ ticket.get_status_display }}</span></td>
+                        <td><span class="badge badge-{{ ticket.priority|lower }}">{{ ticket.get_priority_display }}</span></td>
+                        <td>{{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username|default:"-" }}</td>
+                        <td>{{ ticket.created_at|date:"d M Y H:i" }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination">
+        {% if tickets.has_previous %}
+            <a href="?q={{ q }}&status={{ status_filter }}&category={{ category_filter }}&priority={{ priority_filter }}&date_from={{ date_from }}&date_to={{ date_to }}&page={{ tickets.previous_page_number }}">Sebelumnya</a>
+        {% endif %}
+        <span class="current">Halaman {{ tickets.number }} dari {{ tickets.paginator.num_pages }}</span>
+        {% if tickets.has_next %}
+            <a href="?q={{ q }}&status={{ status_filter }}&category={{ category_filter }}&priority={{ priority_filter }}&date_from={{ date_from }}&date_to={{ date_to }}&page={{ tickets.next_page_number }}">Selanjutnya</a>
+        {% endif %}
+    </div>
+    <p style="margin-top: 0.5rem; color: var(--text-muted); font-size: 0.9rem;">
+        Menampilkan {{ tickets.start_index }} hingga {{ tickets.end_index }} dari {{ tickets.paginator.count }} laporan.
+    </p>
+{% else %}
+    <div class="empty-state">
+        <p>Belum ada laporan.</p>
+    </div>
+{% endif %}
+{% endblock %}

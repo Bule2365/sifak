@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Perbarui Status - {{ ticket.ticket_number }}{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 1rem;">Perbarui Status Tiket</h1>
+<p style="margin-bottom: 1.5rem; color: var(--text-muted);">
+    <strong>{{ ticket.ticket_number }}</strong> - {{ ticket.title }}
+</p>
+
+<div class="form-container">
+    <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-error">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="form-group">
+            <label for="id_status">Status Baru</label>
+            {{ form.status }}
+            {% if form.status.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.status.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="form-group">
+            <label for="id_priority">Prioritas</label>
+            {{ form.priority }}
+            {% if form.priority.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.priority.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="form-group">
+            <label for="id_assigned_to">Ditugaskan Kepada</label>
+            {{ form.assigned_to }}
+            {% if form.assigned_to.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.assigned_to.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="form-group">
+            <label for="id_note">Catatan Penanganan</label>
+            {{ form.note }}
+            {% if form.note.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.note.errors }}</div>
+            {% endif %}
+        </div>
+        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+        <a href="{% url 'reports:ticket_detail' ticket.pk %}" class="btn btn-secondary" style="margin-left: 0.75rem;">Batal</a>
+    </form>
+</div>
+{% endblock %}

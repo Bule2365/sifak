@@ -72,35 +72,49 @@ sifak-django/
 ├── accounts/
 │   ├── migrations/
 │   ├── models.py            (Custom User Model berbasis AbstractUser)
-│   ├── forms.py             (Form registrasi dan login)
-│   ├── views.py             (View login, logout, registrasi)
+│   ├── forms.py             (LoginForm, MahasiswaRegistrationForm, ProfileForm)
+│   ├── views.py             (login, logout, register, profile, admin_users, admin_user_delete)
 │   ├── urls.py              (Routing accounts)
 │   ├── admin.py             (Admin User)
 │   └── tests.py             (Test authentication)
 ├── reports/
 │   ├── migrations/
 │   ├── models.py            (Category, Ticket, TicketHistory)
-│   ├── forms.py             (Form buat tiket, update status)
-│   ├── views.py             (View tiket, dashboard, export CSV)
+│   ├── forms.py             (TicketForm, TicketStatusForm, CategoryForm)
+│   ├── views.py             (dashboard, my_tickets, create_ticket, edit_ticket, delete_ticket,
+│   │                         ticket_detail, ticket_update_status, export_csv, all_tickets,
+│   │                         admin_categories, admin_category_edit, admin_category_delete,
+│   │                         admin_delete_ticket)
 │   ├── urls.py              (Routing reports)
 │   ├── admin.py             (Admin Category, Ticket, TicketHistory)
 │   └── tests.py             (Test tiket, riwayat, admin access)
 ├── templates/
-│   ├── base.html            (Template dasar dengan sidebar)
+│   ├── base.html            (Template dasar dengan sidebar untuk halaman terautentikasi)
+│   ├── base_auth.html       (Template untuk halaman login/register, tanpa sidebar)
 │   ├── accounts/
 │   │   ├── login.html
-│   │   └── register.html
+│   │   ├── register.html
+│   │   ├── profile.html
+│   │   ├── admin_users.html
+│   │   └── admin_user_delete.html
 │   ├── dashboard/
 │   │   └── dashboard.html
 │   └── reports/
 │       ├── my_tickets.html
 │       ├── create_ticket.html
+│       ├── edit_ticket.html
+│       ├── delete_ticket.html
 │       ├── ticket_detail.html
 │       ├── ticket_update_status.html
-│       └── all_tickets.html
+│       ├── all_tickets.html
+│       ├── admin_categories.html
+│       ├── admin_category_edit.html
+│       └── admin_category_delete.html
+│       └── admin_delete_ticket.html
 ├── static/
 │   └── css/
-│       └── style.css        (CSS custom responsif)
+│       ├── style.css        (CSS custom responsif)
+│       └── auth.css         (CSS untuk halaman login/register)
 └── docs/
     ├── PROPOSAL.md
     ├── SYSTEM_DESIGN.md
@@ -123,30 +137,34 @@ sifak-django/
 - Membuat aplikasi `accounts` dan `reports`
 
 ### FASE 2 — Backend
-- Mengonfigurasi `config/settings.py` (database SQLite, custom user model, static files, bahasa Indonesia)
+- Mengonfigurasi `config/settings.py` (database SQLite, custom user model, static files, bahasa Indonesia, environment variables untuk keamanan)
 - Membuat **Custom User Model** `accounts.User` berbasis `AbstractUser` dengan field `role` (MAHASISWA/PETUGAS)
 - Membuat model database: `Category`, `Ticket`, `TicketHistory`
 - Membuat migrations dan menjalankannya (`python manage.py migrate`)
-- Membuat Django Forms: `MahasiswaRegistrationForm`, `LoginForm`, `TicketForm`, `TicketStatusForm`
+- Membuat Django Forms: `MahasiswaRegistrationForm`, `LoginForm`, `TicketForm`, `TicketStatusForm`, `CategoryForm`, `ProfileForm`
 - Membuat views dan URL routing untuk authentication dan tiket
 - Mengatur Django Admin untuk manajemen pengguna, kategori, dan tiket
 
 ### FASE 3 — Business Logic
 - Sistem nomor tiket otomatis: `SIFAK-TAHUN-XXXXX`
 - Alur status terkontrol: `BARU → DIVERIFIKASI → DIPROSES → SELESAI`, atau `DITOLAK`
-- Pembuatan `TicketHistory` otomatis saat status berubah
+- Pembuatan `TicketHistory` otomatis saat status berubah (old_status ditangkap sebelum form memodifikasi instance)
 - Validasi transisi status pada backend (tidak hanya frontend)
 - Role-Based Access Control: Mahasiswa, Petugas, Admin
-- Dashboard dengan statistik asli dari database
+- Dashboard dengan statistik asli dari database (termasuk notifikasi pending/done untuk petugas)
 - Pencarian, filter, dan pagination
 - Ekspor data laporan ke CSV dengan hak akses sesuai role
 
 ### FASE 4 — Frontend
-- Template dasar `base.html` dengan sidebar navigasi dan top navigation
+- Template dasar `base.html` dengan sidebar navigasi dan top navigation (untuk halaman terautentikasi)
+- Template `base_auth.html` tanpa sidebar (untuk login dan registrasi, tampilan bersih dengan gradient)
+- `static/css/auth.css` — styling khusus halaman autentikasi
 - Halaman login dan registrasi
-- Dashboard dengan statistik cards dan distribusi kategori/status
+- Dashboard dengan statistik cards, notifikasi pending/done, dan distribusi kategori/status
 - Tabel laporan dengan badge status dan prioritas
-- Halaman detail tiket dan form update status
+- Halaman detail tiket, form update status, edit tiket, hapus tiket
+- Halaman profil pengguna
+- Halaman admin: kelola kategori, kelola pengguna, hapus tiket
 - Desain responsif untuk layar laptop dan smartphone
 - CSS custom tanpa framework eksternal
 
@@ -154,7 +172,7 @@ sifak-django/
 - Menjalankan `python manage.py check` — tidak ada masalah
 - Menjalankan `python manage.py makemigrations --check --dry-run` — tidak ada perubahan
 - Menjalankan `python manage.py test` — 24 test lolos
-- Memperbaiki bug: `TicketHistory.old_status`, pagination `/all/`, `assigned_to` None pada detail tiket
+- Memperbaiki bug: `TicketHistory.old_status`, pagination `/all/`, `assigned_to` None pada detail tiket, URL `dashboard` namespace
 
 ### FASE 6 — Dokumentasi
 - `README.md` — Panduan instalasi dan penggunaan
@@ -162,13 +180,13 @@ sifak-django/
 - `docs/SYSTEM_DESIGN.md` — Desain sistem dengan ERD Mermaid
 - `docs/TESTING.md` — Strategi dan hasil pengujian
 - `docs/USER_GUIDE.md` — Panduan pengguna
-- `PROJECT_INFO.md` — File informasi ini
+- `PROJECT_INFO.md` — File informasi proyek ini
 
 ### FASE 7 — Final Verification
 - Server berjalan di `http://127.0.0.1:8000/`
 - Semua role memiliki hak akses yang sesuai
 - Data tersimpan di SQLite
-- Fitur inti berjalan (registrasi, login, buat laporan, update status, export CSV)
+- Fitur inti berjalan (registrasi, login, buat laporan, edit, hapus, update status, export CSV)
 - Kode diunggah ke GitHub: `https://github.com/Bule2365/sifak`
 
 ---
@@ -202,14 +220,21 @@ Diberdasar `AbstractUser` dengan field tambahan:
 | Registrasi publik | ✅ | ❌ | ❌ |
 | Login | ✅ | ✅ | ✅ |
 | Dashboard | ✅ | ✅ | ✅ |
+| Notifikasi pending/done | ❌ | ✅ | ✅ |
 | Buat laporan | ✅ | ❌ | ❌ |
+| Edit laporan sendiri (status BARU) | ✅ | ❌ | ❌ |
+| Hapus laporan sendiri (status BARU) | ✅ | ❌ | ❌ |
 | Lihat laporan sendiri | ✅ | ❌ | ❌ |
+| Edit profil sendiri | ✅ | ✅ | ✅ |
 | Lihat semua laporan | ❌ | ✅ | ✅ |
 | Ubah status laporan | ❌ | ✅ | ✅ |
 | Ubah prioritas | ❌ | ✅ | ✅ |
 | Ditugaskan laporan | ❌ | ✅ | ✅ |
 | Ekspor CSV (sendiri) | ✅ | ❌ | ❌ |
 | Ekspor CSV (semua) | ❌ | ✅ | ✅ |
+| Kelola kategori (CRUD) | ❌ | ❌ | ✅ |
+| Kelola pengguna (role, hapus) | ❌ | ❌ | ✅ |
+| Hapus tiket (admin) | ❌ | ❌ | ✅ |
 | Django Admin | ❌ | ❌ | ✅ |
 
 ---
@@ -228,20 +253,25 @@ Diberdasar `AbstractUser` dengan field tambahan:
 - Operasi perubahan data menggunakan POST
 - Secure headers untuk production (XSS filter, nosniff, secure cookies)
 - Tidak ada secret hardcoded di source code
+- Mahasiswa hanya dapat mengedit/hapus tiket miliknya sendiri dengan status BARU
+- Petugas tidak dapat mengubah role superuser atau menghapus superuser
+- Admin tidak dapat menghapus diri sendiri atau superuser lain
 
 ---
 
 ## 8. Fitur Utama
 
-1. **Autentikasi**: Login, logout, registrasi publik (hanya mahasiswa)
-2. **Manajemen Tiket**: Buat laporan, lihat detail, ubah status, ubah prioritas, ditugaskan petugas
-3. **Riwayat**: TicketHistory mencatat semua perubahan status dengan catatan dan pengguna
-4. **Dashboard**: Statistik asli dari database (total, baru, diproses, selesai, ditolak, prioritas tinggi, distribusi kategori dan status)
-5. **Pencarian dan Filter**: Berdasarkan nomor tiket, judul, kategori, status, prioritas, tanggal
-6. **Pagination**: Django Paginator bawaan
-7. **Export CSV**: Data tiket sesuai hak akses role
-8. **Django Admin**: Pengelolaan kategori, pengguna, dan tiket
-9. **Antarmuka Responsif**: Sidebar navigasi, cards statistik, badge status, form validasi
+1. **Autentikasi**: Login, logout, registrasi publik (hanya mahasiswa), halaman login/register tanpa sidebar dengan tampilan bersih
+2. **Manajemen Tiket (Mahasiswa)**: Buat laporan, lihat detail, edit (status BARU), hapus (status BARU), lihat riwayat
+3. **Manajemen Tiket (Petugas/Admin)**: Lihat semua laporan, ubah status, ubah prioritas, ditugaskan petugas, hapus tiket (admin)
+4. **Riwayat**: TicketHistory mencatat semua perubahan status dengan catatan dan pengguna
+5. **Dashboard**: Statistik asli dari database (total, baru, diproses, selesai, ditolak, prioritas tinggi, notifikasi pending/done, distribusi kategori dan status)
+6. **Pencarian dan Filter**: Berdasarkan nomor tiket, judul, kategori, status, prioritas, tanggal
+7. **Pagination**: Django Paginator bawaan
+8. **Export CSV**: Data tiket sesuai hak akses role
+9. **Admin CRUD UI**: Kelola kategori (tambah/edit/hapus), kelola pengguna (ubah role/hapus), hapus tiket
+10. **Profil Pengguna**: Edit username, nama, email
+11. **Antarmuka Responsif**: Sidebar navigasi, cards statistik, badge status, form validasi
 
 ---
 
@@ -292,7 +322,7 @@ python manage.py collectstatic --noinput
 
 | Username | Role | Password | Catatan |
 |----------|------|----------|---------|
-| admin | PETUGAS (superuser) | sifak123 | Akses penuh termasuk Django Admin |
+| admin | PETUGAS (superuser) | sifak123 | Akses penuh termasuk Django Admin dan admin CRUD UI |
 | petugas2 | PETUGAS | sifak123 | Akses halaman petugas, tidak bisa Django Admin |
 | mhs2 | MAHASISWA | sifak123 | Akses halaman mahasiswa saja |
 

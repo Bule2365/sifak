@@ -37,6 +37,23 @@ class MahasiswaRegistrationForm(UserCreationForm):
         return username
 
 
+class AdminUserCreateForm(UserCreationForm):
+    email = forms.EmailField(required=True)
+    first_name = forms.CharField(max_length=30, required=True, label='Nama Depan')
+    last_name = forms.CharField(max_length=30, required=True, label='Nama Belakang')
+    role = forms.ChoiceField(choices=User.ROLE_CHOICES, initial=User.ROLE_MAHASISWA, label='Role')
+
+    class Meta:
+        model = User
+        fields = ('username', 'first_name', 'last_name', 'email', 'role', 'password1', 'password2')
+
+    def clean_email(self):
+        email = self.cleaned_data.get('email')
+        if User.objects.filter(email=email).exists():
+            raise forms.ValidationError('Email sudah terdaftar.')
+        return email
+
+
 class LoginForm(forms.Form):
     username = forms.CharField(label='Username')
     password = forms.CharField(widget=forms.PasswordInput, label='Kata Sandi')

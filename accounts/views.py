@@ -6,7 +6,7 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from .forms import LoginForm, MahasiswaRegistrationForm, ProfileForm
+from .forms import AdminUserCreateForm, LoginForm, MahasiswaRegistrationForm, ProfileForm
 
 User = get_user_model()
 
@@ -74,27 +74,38 @@ def admin_users(request):
         raise PermissionDenied
 
     users = User.objects.all().order_by('-date_joined')
+    form = AdminUserCreateForm()
 
     if request.method == 'POST':
-        user_id = request.POST.get('user_id')
-        new_role = request.POST.get('role')
-        target_user = get_object_or_404(User, pk=user_id)
+        action = request.POST.get('action', 'update_role')
 
-        if target_user == request.user:
-            messages.error(request, 'Tidak dapat mengubah role diri sendiri.')
-        elif target_user.is_superuser:
-            messages.error(request, 'Tidak dapat mengubah role superuser.')
-        elif new_role in [User.ROLE_MAHASISWA, User.ROLE_PETUGAS]:
-            target_user.role = new_role
-            target_user.save()
-            messages.success(request, f'Role {target_user.username} berhasil diubah menjadi {target_user.get_role_display()}.')
+        if action == 'create':
+            form = AdminUserCreateForm(request.POST)
+            if form.is_valid():
+                new_user = form.save()
+                messages.success(request, f'Pengguna {new_user.username} berhasil dibuat.')
+                return redirect('accounts:admin_users')
         else:
-            messages.error(request, 'Role tidak valid.')
+            user_id = request.POST.get('user_id')
+            new_role = request.POST.get('role')
+            target_user = get_object_or_404(User, pk=user_id)
 
-        return redirect('accounts:admin_users')
+            if target_user == request.user:
+                messages.error(request, 'Tidak dapat mengubah role diri sendiri.')
+            elif target_user.is_superuser:
+                messages.error(request, 'Tidak dapat mengubah role superuser.')
+            elif new_role in [User.ROLE_MAHASISWA, User.ROLE_PETUGAS]:
+                target_user.role = new_role
+                target_user.save()
+                messages.success(request, f'Role {target_user.username} berhasil diubah menjadi {target_user.get_role_display()}.')
+            else:
+                messages.error(request, 'Role tidak valid.')
+
+            return redirect('accounts:admin_users')
 
     return render(request, 'accounts/admin_users.html', {
         'users': users,
+        'form': form,
     })
 
 

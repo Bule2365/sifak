@@ -87,6 +87,42 @@ class AdminUserManagementTest(TestCase):
             role=User.ROLE_MAHASISWA,
         )
 
+    def test_admin_can_create_user(self):
+        self.client.login(username='admin', password='admin123')
+        url = reverse('accounts:admin_users')
+        response = self.client.post(url, {
+            'action': 'create',
+            'username': 'petugas2',
+            'first_name': 'Petugas',
+            'last_name': 'Dua',
+            'email': 'petugas2@kampus.ac.id',
+            'role': User.ROLE_PETUGAS,
+            'password1': 'TestPass123',
+            'password2': 'TestPass123',
+        })
+        self.assertRedirects(response, url)
+        user = User.objects.get(username='petugas2')
+        self.assertEqual(user.role, User.ROLE_PETUGAS)
+        self.assertEqual(user.first_name, 'Petugas')
+        self.assertEqual(user.last_name, 'Dua')
+        self.assertTrue(user.check_password('TestPass123'))
+
+    def test_non_admin_cannot_create_user(self):
+        self.client.login(username='mahasiswa1', password='TestPass123')
+        url = reverse('accounts:admin_users')
+        response = self.client.post(url, {
+            'action': 'create',
+            'username': 'petugas2',
+            'first_name': 'Petugas',
+            'last_name': 'Dua',
+            'email': 'petugas2@kampus.ac.id',
+            'role': User.ROLE_PETUGAS,
+            'password1': 'TestPass123',
+            'password2': 'TestPass123',
+        })
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(User.objects.filter(username='petugas2').exists())
+
     def test_admin_can_change_user_role(self):
         self.client.login(username='admin', password='admin123')
         url = reverse('accounts:admin_users')

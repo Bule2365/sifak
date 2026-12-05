@@ -52,7 +52,7 @@
     </form>
 </div>
 
-{% if tickets.object_list %}
+{% if page_obj.object_list %}
     <div class="table-container">
         <table>
             <thead>
@@ -78,7 +78,7 @@
                         <td>{{ ticket.location }}</td>
                         <td><span class="badge badge-{{ ticket.status|lower }}">{{ ticket.get_status_display }}</span></td>
                         <td><span class="badge badge-{{ ticket.priority|lower }}">{{ ticket.get_priority_display }}</span></td>
-                        <td>{{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username|default:"-" }}</td>
+                        <td>{% if ticket.assigned_to %}{{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username }}{% else %}-{% endif %}</td>
                         <td>{{ ticket.created_at|date:"d M Y H:i" }}</td>
                     </tr>
                 {% endfor %}
@@ -87,16 +87,16 @@
     </div>
 
     <div class="pagination">
-        {% if tickets.has_previous %}
-            <a href="?q={{ q }}&status={{ status_filter }}&category={{ category_filter }}&priority={{ priority_filter }}&date_from={{ date_from }}&date_to={{ date_to }}&page={{ tickets.previous_page_number }}">Sebelumnya</a>
+        {% if page_obj.has_previous %}
+            <a href="?q={{ q }}&status={{ status_filter }}&category={{ category_filter }}&priority={{ priority_filter }}&date_from={{ date_from }}&date_to={{ date_to }}&page={{ page_obj.previous_page_number }}">Sebelumnya</a>
         {% endif %}
-        <span class="current">Halaman {{ tickets.number }} dari {{ tickets.paginator.num_pages }}</span>
-        {% if tickets.has_next %}
-            <a href="?q={{ q }}&status={{ status_filter }}&category={{ category_filter }}&priority={{ priority_filter }}&date_from={{ date_from }}&date_to={{ date_to }}&page={{ tickets.next_page_number }}">Selanjutnya</a>
+        <span class="current">Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+            <a href="?q={{ q }}&status={{ status_filter }}&category={{ category_filter }}&priority={{ priority_filter }}&date_from={{ date_from }}&date_to={{ date_to }}&page={{ page_obj.next_page_number }}">Selanjutnya</a>
         {% endif %}
     </div>
     <p style="margin-top: 0.5rem; color: var(--text-muted); font-size: 0.9rem;">
-        Menampilkan {{ tickets.start_index }} hingga {{ tickets.end_index }} dari {{ tickets.paginator.count }} laporan.
+        Menampilkan {{ page_obj.start_index }} hingga {{ page_obj.end_index }} dari {{ page_obj.paginator.count }} laporan.
     </p>
 {% else %}
     <div class="empty-state">

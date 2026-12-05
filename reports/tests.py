@@ -83,6 +83,22 @@ class TicketTest(BaseTest):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 403)
 
+    def test_petugas_back_button_links_to_all_tickets(self):
+        """Tombol Kembali di detail tiket petugas mengarah ke daftar semua laporan."""
+        self.login_petugas()
+        ticket = Ticket.objects.create(
+            title='Test',
+            description='desc',
+            category=self.cat,
+            location='Lokasi',
+            reporter=self.mhs,
+            status=Ticket.STATUS_BARU,
+        )
+        response = self.client.get(reverse('reports:ticket_detail', args=[ticket.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f'href="{reverse("reports:all_tickets")}"')
+        self.assertNotContains(response, f'href="{reverse("reports:my_tickets")}"')
+
     def test_status_transition_valid(self):
         self.login_petugas()
         ticket = Ticket.objects.create(

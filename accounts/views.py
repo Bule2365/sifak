@@ -1,14 +1,19 @@
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth import get_user_model
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 from django.urls import reverse
 
-from .forms import LoginForm, MahasiswaRegistrationForm
+from .forms import LoginForm, MahasiswaRegistrationForm, ProfileForm
+
+User = get_user_model()
 
 
 def login_view(request):
     if request.user.is_authenticated:
-        return redirect('dashboard')
+        return redirect('reports:dashboard')
 
     if request.method == 'POST':
         form = LoginForm(request.POST)
@@ -34,7 +39,7 @@ def logout_view(request):
 
 def register(request):
     if request.user.is_authenticated:
-        return redirect('dashboard')
+        return redirect('reports:dashboard')
 
     if request.method == 'POST':
         form = MahasiswaRegistrationForm(request.POST)
@@ -45,3 +50,74 @@ def register(request):
         form = MahasiswaRegistrationForm()
 
     return render(request, 'accounts/register.html', {'form': form})
+
+
+@login_required
+def profile(request):
+    if request.method == 'POST':
+        form = ProfileForm(request.POST, instance=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Profil berhasil diperbarui.')
+            return redirect('accounts:profile')
+    else:
+        form = ProfileForm(instance=request.user)
+
+    return render(request, 'accounts/profile.html', {'form': form})
+
+
+# --- Admin user management ---
+
+@login_required
+def admin_users(request):
+    if not request.user.is_superuser:
+        raise PermissionDenied
+
+    users = User.objects.all().order_by('-date_joined')
+
+    if request.method == 'POST':
+        user_id = request.POST.get('user_id')
+        new_role = request.POST.get('role')
+        target_user = get_object_or_404(User, pk=user_id)
+
+        if target_user == request.user:
+            messages.error(request, 'Tidak dapat mengubah role diri sendiri.')
+        elif target_user.is_superuser:
+            messages.error(request, 'Tidak dapat mengubah role superuser.')
+        elif new_role in [User.ROLE_MAHASISWA, User.ROLE_PETUGAS]:
+            target_user.role = new_role
+            target_user.save()
+            messages.success(request, f'Role {target_user.username} berhasil diubah menjadi {target_user.get_role_display()}.')
+        else:
+            messages.error(request, 'Role tidak valid.')
+
+        return redirect('accounts:admin_users')
+
+    return render(request, 'accounts/admin_users.html', {
+        'users': users,
+    })
+
+
+@login_required
+def admin_user_delete(request, pk):
+    if not request.user.is_superuser:
+        raise PermissionDenied
+
+    target_user = get_object_or_404(User, pk=pk)
+
+    if target_user == request.user:
+        messages.error(request, 'Tidak dapat menghapus diri sendiri.')
+        return redirect('accounts:admin_users')
+
+    if target_user.is_superuser:
+        messages.error(request, 'Tidak dapat menghapus superuser.')
+        return redirect('accounts:admin_users')
+
+    if request.method == 'POST':
+        target_user.delete()
+        messages.success(request, f'Pengguna {target_user.username} berhasil dihapus.')
+        return redirect('accounts:admin_users')
+
+    return render(request, 'accounts/admin_user_delete.html', {
+        'target_user': target_user,
+    })

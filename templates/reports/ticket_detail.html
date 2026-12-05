@@ -75,6 +75,12 @@
         <a href="{% url 'reports:ticket_update_status' ticket.pk %}" class="btn btn-primary">Perbarui Status</a>
         <a href="{% url 'reports:my_tickets' %}" class="btn btn-secondary">Kembali</a>
     </div>
+{% elif user.is_mahasiswa and ticket.reporter == user and ticket.status == 'BARU' %}
+    <div class="actions" style="margin-top: 2rem;">
+        <a href="{% url 'reports:edit_ticket' ticket.pk %}" class="btn btn-primary">Edit Tiket</a>
+        <a href="{% url 'reports:delete_ticket' ticket.pk %}" class="btn btn-danger">Hapus Tiket</a>
+        <a href="{% url 'reports:my_tickets' %}" class="btn btn-secondary">Kembali</a>
+    </div>
 {% else %}
     <div class="actions" style="margin-top: 2rem;">
         <a href="{% url 'reports:my_tickets' %}" class="btn btn-secondary">Kembali ke Daftar Laporan</a>

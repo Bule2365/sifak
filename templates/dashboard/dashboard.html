@@ -5,6 +5,19 @@
 {% block content %}
 <h1 style="margin-bottom: 1.5rem;">Dashboard SIFAK</h1>
 
+{% if user.is_petugas or user.is_superuser %}
+<div class="notification-cards" style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
+    <div class="stat-card" style="border-left: 4px solid var(--warning);">
+        <div class="stat-value" style="color: var(--warning);">{{ stats.pending }}</div>
+        <div class="stat-label">Belum Selesai (Pending)</div>
+    </div>
+    <div class="stat-card" style="border-left: 4px solid var(--success);">
+        <div class="stat-value" style="color: var(--success);">{{ stats.done }}</div>
+        <div class="stat-label">Sudah Selesai (Done)</div>
+    </div>
+</div>
+{% endif %}
+
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-value">{{ stats.total }}</div>

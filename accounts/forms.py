@@ -54,3 +54,26 @@ class LoginForm(forms.Form):
                 raise forms.ValidationError('Akun Anda tidak aktif.')
 
         return cleaned_data
+
+
+class ProfileForm(forms.ModelForm):
+    email = forms.EmailField(required=True)
+    first_name = forms.CharField(max_length=30, required=True, label='Nama Depan')
+    last_name = forms.CharField(max_length=30, required=True, label='Nama Belakang')
+
+    class Meta:
+        model = User
+        fields = ('username', 'first_name', 'last_name', 'email')
+
+    def clean_email(self):
+        email = self.cleaned_data.get('email')
+        if User.objects.filter(email=email).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError('Email sudah terdaftar.')
+        return email
+
+    def clean_username(self):
+        username = self.cleaned_data.get('username')
+        if User.objects.filter(username=username).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError('Username sudah terdaftar.')
+        return username
+

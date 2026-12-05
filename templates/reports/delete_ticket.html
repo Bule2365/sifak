@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %}Hapus Tiket - {{ ticket.ticket_number }}{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 1rem;">Hapus Tiket</h1>
+<p style="margin-bottom: 1.5rem; color: var(--text-muted);">
+    <strong>{{ ticket.ticket_number }}</strong> - {{ ticket.title }}
+</p>
+
+<div class="form-container" style="max-width: 450px;">
+    <div class="alert alert-warning" style="text-align: center;">
+        Apakah Anda yakin ingin menghapus tiket ini? Tindakan ini tidak dapat dibatalkan.
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger" style="width: 100%;">Ya, Hapus Tiket</button>
+        <a href="{% url 'reports:ticket_detail' ticket.pk %}" class="btn btn-secondary" style="width: 100%; margin-top: 0.75rem;">Batal</a>
+    </form>
+</div>
+{% endblock %}

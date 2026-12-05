@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Kelola Pengguna{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 1rem;">Kelola Pengguna</h1>
+
+<div class="actions" style="margin-bottom: 1.5rem;">
+    <a href="{% url 'reports:dashboard' %}" class="btn btn-secondary">Kembali ke Dashboard</a>
+</div>
+
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Username</th>
+                <th>Nama</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Bergabung Pada</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+                <tr>
+                    <td>{{ u.username }}</td>
+                    <td>{{ u.get_full_name|default:"-" }}</td>
+                    <td>{{ u.email }}</td>
+                    <td>
+                        <form method="post" style="display: inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="user_id" value="{{ u.pk }}">
+                            <select name="role" onchange="this.form.submit()" class="form-control" style="display: inline-block; width: auto; padding: 0.375rem;">
+                                <option value="MAHASISWA" {% if u.role == 'MAHASISWA' %}selected{% endif %}>Mahasiswa</option>
+                                <option value="PETUGAS" {% if u.role == 'PETUGAS' %}selected{% endif %}>Petugas</option>
+                            </select>
+                        </form>
+                    </td>
+                    <td>
+                        {% if u.is_active %}
+                            <span class="badge badge-success">Aktif</span>
+                        {% else %}
+                            <span class="badge badge-danger">Tidak Aktif</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ u.date_joined|date:"d M Y H:i" }}</td>
+                    <td>
+                        {% if u.is_superuser %}
+                            <span class="text-muted">Superuser</span>
+                        {% else %}
+                            <a href="{% url 'accounts:admin_user_delete' u.pk %}" class="btn btn-sm btn-danger" onclick="return confirm('Yakin ingin menghapus pengguna ini?')">Hapus</a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="7" style="text-align: center; color: var(--text-muted);">Belum ada pengguna.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

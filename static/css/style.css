@@ -252,10 +252,13 @@ tr:last-child td {
 .badge-diproses { background-color: #fef3c7; color: #92400e; }
 .badge-selesai { background-color: #dcfce7; color: #166534; }
 .badge-ditolak { background-color: #fee2e2; color: #991b1b; }
+.badge-danger { background-color: #fee2e2; color: #991b1b; }
 
 .badge-rendah { background-color: #e2e8f0; color: #475569; }
 .badge-sedang { background-color: #fef3c7; color: #92400e; }
 .badge-tinggi { background-color: #fee2e2; color: #991b1b; }
+.badge-warning { background-color: #fef3c7; color: #92400e; }
+.badge-success { background-color: #dcfce7; color: #166534; }
 
 /* Form */
 .form-container {

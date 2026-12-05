@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block title %}Profil{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 1rem;">Profil Saya</h1>
+
+<div class="form-container" style="max-width: 500px;">
+    <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-error">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="form-group">
+            <label for="id_username">Username</label>
+            {{ form.username }}
+            {% if form.username.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.username.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="form-group">
+            <label for="id_first_name">Nama Depan</label>
+            {{ form.first_name }}
+            {% if form.first_name.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.first_name.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="form-group">
+            <label for="id_last_name">Nama Belakang</label>
+            {{ form.last_name }}
+            {% if form.last_name.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.last_name.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="form-group">
+            <label for="id_email">Email</label>
+            {{ form.email }}
+            {% if form.email.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.email.errors }}</div>
+            {% endif %}
+        </div>
+        <div style="margin-bottom: 1.25rem;">
+            <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.9rem; color: #334155;">Role</label>
+            <p style="background-color: #f1f5f9; padding: 0.75rem 1rem; border-radius: 8px; color: #475569; font-size: 0.95rem;">
+                {{ user.get_role_display }}
+            </p>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Simpan Perubahan</button>
+        <a href="{% url 'reports:dashboard' %}" class="btn btn-secondary" style="width: 100%; margin-top: 0.75rem;">Kembali ke Dashboard</a>
+    </form>
+</div>
+{% endblock %}

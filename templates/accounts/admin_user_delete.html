@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}Hapus Pengguna - {{ target_user.username }}{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 1rem;">Hapus Pengguna</h1>
+
+<div class="form-container" style="max-width: 450px;">
+    <div class="alert alert-warning">
+        Apakah Anda yakin ingin menghapus pengguna "<strong>{{ target_user.username }}</strong>" ({{ target_user.get_role_display }})? Tindakan ini tidak dapat dibatalkan.
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger" style="width: 100%;">Ya, Hapus Pengguna</button>
+        <a href="{% url 'accounts:admin_users' %}" class="btn btn-secondary" style="width: 100%; margin-top: 0.75rem;">Batal</a>
+    </form>
+</div>
+{% endblock %}

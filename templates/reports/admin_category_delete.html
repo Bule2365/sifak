@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}Hapus Kategori - {{ category.name }}{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 1rem;">Hapus Kategori</h1>
+
+<div class="form-container" style="max-width: 450px;">
+    <div class="alert alert-warning">
+        Apakah Anda yakin ingin menghapus kategori "<strong>{{ category.name }}</strong>"? Tindakan ini tidak dapat dibatalkan.
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger" style="width: 100%;">Ya, Hapus Kategori</button>
+        <a href="{% url 'reports:admin_categories' %}" class="btn btn-secondary" style="width: 100%; margin-top: 0.75rem;">Batal</a>
+    </form>
+</div>
+{% endblock %}

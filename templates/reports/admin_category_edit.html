@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Kategori - {{ category.name }}{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 1rem;">Edit Kategori</h1>
+
+<div class="form-container" style="max-width: 500px;">
+    <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-error">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="form-group">
+            <label for="id_name">Nama Kategori</label>
+            {{ form.name }}
+            {% if form.name.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.name.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="form-group">
+            <label for="id_description">Deskripsi</label>
+            {{ form.description }}
+            {% if form.description.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.description.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="form-group">
+            <label for="id_is_active">Aktif</label>
+            {{ form.is_active }}
+        </div>
+        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+        <a href="{% url 'reports:admin_categories' %}" class="btn btn-secondary" style="margin-left: 0.75rem;">Batal</a>
+    </form>
+</div>
+{% endblock %}

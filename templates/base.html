@@ -23,6 +23,11 @@
                         <a href="{% url 'reports:dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a>
                         <a href="{% url 'reports:all_tickets' %}" class="nav-item {% if request.resolver_match.url_name == 'all_tickets' %}active{% endif %}">Semua Laporan</a>
                     {% endif %}
+                    {% if user.is_superuser %}
+                        <a href="{% url 'reports:admin_categories' %}" class="nav-item {% if request.resolver_match.url_name == 'admin_categories' %}active{% endif %}">Kelola Kategori</a>
+                        <a href="{% url 'accounts:admin_users' %}" class="nav-item {% if request.resolver_match.url_name == 'admin_users' %}active{% endif %}">Kelola Pengguna</a>
+                    {% endif %}
+                    <a href="{% url 'accounts:profile' %}" class="nav-item">Profil Saya</a>
                     <a href="{% url 'accounts:logout' %}" class="nav-item nav-logout">Keluar</a>
                 {% endif %}
             </nav>

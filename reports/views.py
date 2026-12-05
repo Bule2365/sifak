@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
@@ -9,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.generic import ListView
 
-from .forms import TicketForm, TicketStatusForm
+from .forms import TicketForm, TicketStatusForm, CategoryForm
 from .models import Category, Ticket, TicketHistory
 
 
@@ -42,6 +43,14 @@ def dashboard(request):
         'ditolak': tickets.filter(status=Ticket.STATUS_DITOLAK).count(),
         'tinggi': tickets.filter(priority=Ticket.PRIORITY_HIGH).count(),
     }
+
+    # Notification stats for petugas/admin
+    stats['pending'] = tickets.filter(
+        status__in=[Ticket.STATUS_BARU, Ticket.STATUS_DIVERIFIKASI, Ticket.STATUS_DIPROSES]
+    ).count()
+    stats['done'] = tickets.filter(
+        status__in=[Ticket.STATUS_SELESAI, Ticket.STATUS_DITOLAK]
+    ).count()
 
     category_dist = list(
         tickets.values('category__name')
@@ -132,6 +141,52 @@ def create_ticket(request):
         form = TicketForm()
 
     return render(request, 'reports/create_ticket.html', {'form': form})
+
+
+@login_required
+def edit_ticket(request, pk):
+    if not request.user.is_mahasiswa():
+        raise PermissionDenied
+
+    ticket = get_object_or_404(Ticket, pk=pk, reporter=request.user)
+
+    if ticket.status != Ticket.STATUS_BARU:
+        from django.contrib import messages
+        messages.error(request, 'Tiket hanya dapat diedit saat status masih BARU.')
+        return redirect('reports:ticket_detail', pk=ticket.pk)
+
+    if request.method == 'POST':
+        form = TicketForm(request.POST, instance=ticket)
+        if form.is_valid():
+            form.save()
+            from django.contrib import messages
+            messages.success(request, 'Tiket berhasil diperbarui.')
+            return redirect('reports:ticket_detail', pk=ticket.pk)
+    else:
+        form = TicketForm(instance=ticket)
+
+    return render(request, 'reports/edit_ticket.html', {'form': form, 'ticket': ticket})
+
+
+@login_required
+def delete_ticket(request, pk):
+    if not request.user.is_mahasiswa():
+        raise PermissionDenied
+
+    ticket = get_object_or_404(Ticket, pk=pk, reporter=request.user)
+
+    if ticket.status != Ticket.STATUS_BARU:
+        from django.contrib import messages
+        messages.error(request, 'Tiket hanya dapat dihapus saat status masih BARU.')
+        return redirect('reports:ticket_detail', pk=ticket.pk)
+
+    if request.method == 'POST':
+        ticket.delete()
+        from django.contrib import messages
+        messages.success(request, 'Tiket berhasil dihapus.')
+        return redirect('reports:my_tickets')
+
+    return render(request, 'reports/delete_ticket.html', {'ticket': ticket})
 
 
 @login_required
@@ -299,5 +354,89 @@ def ticket_update_status(request, pk):
 
     return render(request, 'reports/ticket_update_status.html', {
         'form': form,
+        'ticket': ticket,
+    })
+
+
+# --- Admin CRUD views ---
+
+def is_admin(user):
+    return user.is_authenticated and user.is_superuser
+
+
+@login_required
+def admin_categories(request):
+    if not is_admin(request.user):
+        raise PermissionDenied
+
+    categories = Category.objects.all()
+
+    if request.method == 'POST':
+        form = CategoryForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Kategori berhasil ditambahkan.')
+            return redirect('reports:admin_categories')
+    else:
+        form = CategoryForm()
+
+    return render(request, 'reports/admin_categories.html', {
+        'categories': categories,
+        'form': form,
+    })
+
+
+@login_required
+def admin_category_edit(request, pk):
+    if not is_admin(request.user):
+        raise PermissionDenied
+
+    category = get_object_or_404(Category, pk=pk)
+
+    if request.method == 'POST':
+        form = CategoryForm(request.POST, instance=category)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Kategori berhasil diperbarui.')
+            return redirect('reports:admin_categories')
+    else:
+        form = CategoryForm(instance=category)
+
+    return render(request, 'reports/admin_category_edit.html', {
+        'form': form,
+        'category': category,
+    })
+
+
+@login_required
+def admin_category_delete(request, pk):
+    if not is_admin(request.user):
+        raise PermissionDenied
+
+    category = get_object_or_404(Category, pk=pk)
+
+    if request.method == 'POST':
+        category.delete()
+        messages.success(request, 'Kategori berhasil dihapus.')
+        return redirect('reports:admin_categories')
+
+    return render(request, 'reports/admin_category_delete.html', {
+        'category': category,
+    })
+
+
+@login_required
+def admin_delete_ticket(request, pk):
+    if not is_admin(request.user):
+        raise PermissionDenied
+
+    ticket = get_object_or_404(Ticket, pk=pk)
+
+    if request.method == 'POST':
+        ticket.delete()
+        messages.success(request, 'Tiket berhasil dihapus.')
+        return redirect('reports:all_tickets')
+
+    return render(request, 'reports/admin_delete_ticket.html', {
         'ticket': ticket,
     })

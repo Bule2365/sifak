@@ -1,7 +1,6 @@
 from django import forms
-from django.utils import timezone
 
-from .models import Ticket, Category, TicketHistory
+from .models import Ticket, Category
 
 
 class TicketForm(forms.ModelForm):
@@ -58,17 +57,6 @@ class TicketStatusForm(forms.ModelForm):
 
     def save(self, commit=True):
         ticket = super().save(commit=False)
-        old_status = ticket.status
-        new_status = self.cleaned_data.get('status')
-        note = self.cleaned_data.get('note')
-
         if commit:
             ticket.save()
-            TicketHistory.objects.create(
-                ticket=ticket,
-                updated_by=self.user,
-                old_status=old_status,
-                new_status=new_status,
-                note=note,
-            )
         return ticket

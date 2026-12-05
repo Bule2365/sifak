@@ -225,3 +225,183 @@ class TicketTest(BaseTest):
         self.assertEqual(response.context['stats']['total'], 2)
         self.assertEqual(response.context['stats']['selesai'], 1)
         self.assertEqual(response.context['stats']['baru'], 1)
+
+
+class TicketHistoryTest(BaseTest):
+    """Pengujian khusus untuk model TicketHistory dan pencatatan riwayat status."""
+
+    def setUp(self):
+        super().setUp()
+        self.login_petugas()
+        self.ticket = Ticket.objects.create(
+            title='Tiket Uji Riwayat',
+            description='desc',
+            category=self.cat,
+            location='Lokasi',
+            reporter=self.mhs,
+            status=Ticket.STATUS_BARU,
+        )
+        self.url = reverse('reports:ticket_update_status', args=[self.ticket.pk])
+
+    def test_history_old_status_baru_ke_diverifikasi(self):
+        """Test A: BARU -> DIVERIFIKASI, old_status = BARU, new_status = DIVERIFIKASI."""
+        response = self.client.post(self.url, {
+            'status': Ticket.STATUS_DIVERIFIKASI,
+            'priority': Ticket.PRIORITY_HIGH,
+            'assigned_to': self.petugas.pk,
+            'note': 'Divalidasi oleh petugas.',
+        })
+        self.assertEqual(response.status_code, 302)
+
+        self.ticket.refresh_from_db()
+        self.assertEqual(self.ticket.status, Ticket.STATUS_DIVERIFIKASI)
+
+        history = TicketHistory.objects.filter(ticket=self.ticket).latest('created_at')
+        self.assertEqual(history.old_status, Ticket.STATUS_BARU)
+        self.assertEqual(history.new_status, Ticket.STATUS_DIVERIFIKASI)
+        self.assertEqual(history.note, 'Divalidasi oleh petugas.')
+        self.assertEqual(history.updated_by, self.petugas)
+
+    def test_history_diverifikasi_ke_diproses(self):
+        """Test B: DIVERIFIKASI -> DIPROSES, old_status = DIVERIFIKASI, new_status = DIPROSES."""
+        # Pertama ubah ke DIVERIFIKASI
+        self.client.post(self.url, {
+            'status': Ticket.STATUS_DIVERIFIKASI,
+            'priority': Ticket.PRIORITY_HIGH,
+            'assigned_to': self.petugas.pk,
+            'note': 'Divalidasi.',
+        })
+        self.ticket.refresh_from_db()
+        self.assertEqual(self.ticket.status, Ticket.STATUS_DIVERIFIKASI)
+
+        # Kemudian ubah ke DIPROSES
+        response = self.client.post(self.url, {
+            'status': Ticket.STATUS_DIPROSES,
+            'priority': Ticket.PRIORITY_HIGH,
+            'assigned_to': self.petugas.pk,
+            'note': 'Sedang diproses.',
+        })
+        self.assertEqual(response.status_code, 302)
+
+        self.ticket.refresh_from_db()
+        self.assertEqual(self.ticket.status, Ticket.STATUS_DIPROSES)
+
+        history = TicketHistory.objects.filter(ticket=self.ticket).latest('created_at')
+        self.assertEqual(history.old_status, Ticket.STATUS_DIVERIFIKASI)
+        self.assertEqual(history.new_status, Ticket.STATUS_DIPROSES)
+        self.assertEqual(history.note, 'Sedang diproses.')
+        self.assertEqual(history.updated_by, self.petugas)
+
+    def test_history_diproses_ke_selesai(self):
+        """Test C: DIPROSES -> SELESAI, old_status = DIPROSES, new_status = SELESAI."""
+        # Ubah ke DIVERIFIKASI lalu DIPROSES
+        self.client.post(self.url, {
+            'status': Ticket.STATUS_DIVERIFIKASI,
+            'priority': Ticket.PRIORITY_HIGH,
+            'assigned_to': self.petugas.pk,
+            'note': 'Divalidasi.',
+        })
+        self.client.post(self.url, {
+            'status': Ticket.STATUS_DIPROSES,
+            'priority': Ticket.PRIORITY_HIGH,
+            'assigned_to': self.petugas.pk,
+            'note': 'Sedang diproses.',
+        })
+        self.ticket.refresh_from_db()
+        self.assertEqual(self.ticket.status, Ticket.STATUS_DIPROSES)
+
+        # Kemudian ubah ke SELESAI
+        response = self.client.post(self.url, {
+            'status': Ticket.STATUS_SELESAI,
+            'priority': Ticket.PRIORITY_HIGH,
+            'assigned_to': self.petugas.pk,
+            'note': 'Selesai diperbaiki.',
+        })
+        self.assertEqual(response.status_code, 302)
+
+        self.ticket.refresh_from_db()
+        self.assertEqual(self.ticket.status, Ticket.STATUS_SELESAI)
+
+        history = TicketHistory.objects.filter(ticket=self.ticket).latest('created_at')
+        self.assertEqual(history.old_status, Ticket.STATUS_DIPROSES)
+        self.assertEqual(history.new_status, Ticket.STATUS_SELESAI)
+        self.assertEqual(history.note, 'Selesai diperbaiki.')
+        self.assertEqual(history.updated_by, self.petugas)
+
+    def test_history_transaksi_ilegal_tidak_membuat_riwayat(self):
+        """Test D: Transisi ilegal tidak mengubah database dan tidak membuat riwayat baru."""
+        history_count_sebelum = TicketHistory.objects.filter(ticket=self.ticket).count()
+
+        response = self.client.post(self.url, {
+            'status': Ticket.STATUS_SELESAI,  # Tidak bisa langsung dari BARU ke SELESAI
+            'priority': Ticket.PRIORITY_HIGH,
+            'assigned_to': self.petugas.pk,
+            'note': 'Coba transisi ilegal.',
+        })
+        self.assertEqual(response.status_code, 200)
+
+        # Database tidak berubah
+        self.ticket.refresh_from_db()
+        self.assertEqual(self.ticket.status, Ticket.STATUS_BARU)
+
+        # Tidak ada riwayat baru
+        history_count_setelah = TicketHistory.objects.filter(ticket=self.ticket).count()
+        self.assertEqual(history_count_sebelum, history_count_setelah)
+
+    def test_history_catatan_dan_pengguna_tersimpan(self):
+        """Test E: Catatan penanganan dan pengguna yang melakukan perubahan tersimpan."""
+        response = self.client.post(self.url, {
+            'status': Ticket.STATUS_DIVERIFIKASI,
+            'priority': Ticket.PRIORITY_HIGH,
+            'assigned_to': self.petugas.pk,
+            'note': 'Catatan penanganan spesifik.',
+        })
+        self.assertEqual(response.status_code, 302)
+
+        history = TicketHistory.objects.filter(ticket=self.ticket).latest('created_at')
+        self.assertEqual(history.note, 'Catatan penanganan spesifik.')
+        self.assertEqual(history.updated_by, self.petugas)
+        self.assertIsNotNone(history.created_at)
+
+
+class AdminAccessTest(BaseTest):
+    """Pengujian akses Django Admin berdasarkan role."""
+
+    def test_superuser_can_access_admin(self):
+        """Superuser dapat mengakses Django Admin."""
+        self.login_admin()
+        url = '/admin/'
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+
+    def test_petugas_biasa_tidak_can_access_admin(self):
+        """Petugas biasa (bukan superuser) tidak dapat mengakses Django Admin."""
+        self.login_petugas()
+        url = '/admin/'
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 302)
+
+    def test_mahasiswa_tidak_can_access_admin(self):
+        """Mahasiswa tidak dapat mengakses Django Admin."""
+        self.login_mhs()
+        url = '/admin/'
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 302)
+
+    def test_registrasi_publik_hanya_mahasiswa(self):
+        """Registrasi publik hanya menghasilkan akun dengan role MAHASISWA."""
+        url = reverse('accounts:register')
+        data = {
+            'username': 'regmhs',
+            'first_name': 'Reg',
+            'last_name': 'Mhs',
+            'email': 'regmhs@kampus.ac.id',
+            'password1': 'TestPass123',
+            'password2': 'TestPass123',
+        }
+        response = self.client.post(url, data)
+        self.assertEqual(response.status_code, 302)
+        user = User.objects.get(username='regmhs')
+        self.assertEqual(user.role, User.ROLE_MAHASISWA)
+        self.assertFalse(user.is_superuser)
+        self.assertFalse(user.is_staff)

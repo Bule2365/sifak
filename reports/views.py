@@ -1,6 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -256,12 +257,15 @@ def ticket_update_status(request, pk):
     ticket = get_object_or_404(Ticket, pk=pk)
 
     if request.method == 'POST':
-        # Capture old status before form validation modifies the instance
+        # Capture old status BEFORE form validation modifies the instance
         old_status = ticket.status
         form = TicketStatusForm(request.POST, instance=ticket, user=request.user)
         if form.is_valid():
             # Validate status transition
             new_status = form.cleaned_data['status']
+            note = form.cleaned_data.get('note', '')
+            assigned_to = form.cleaned_data.get('assigned_to')
+            priority = form.cleaned_data.get('priority')
 
             valid_transitions = {
                 Ticket.STATUS_BARU: [Ticket.STATUS_DIVERIFIKASI, Ticket.STATUS_DITOLAK],
@@ -274,7 +278,21 @@ def ticket_update_status(request, pk):
             elif new_status not in valid_transitions.get(old_status, []):
                 form.add_error('status', f'Perubahan status dari {old_status} ke {new_status} tidak diizinkan.')
             else:
-                form.save()
+                with transaction.atomic():
+                    # Simpan status baru ke tiket
+                    ticket.status = new_status
+                    ticket.priority = priority
+                    ticket.assigned_to = assigned_to
+                    ticket.save()
+
+                    # Buat TicketHistory dengan old_status yang benar (ditangkap di atas)
+                    TicketHistory.objects.create(
+                        ticket=ticket,
+                        updated_by=request.user,
+                        old_status=old_status,
+                        new_status=new_status,
+                        note=note,
+                    )
                 return redirect('reports:ticket_detail', pk=ticket.pk)
     else:
         form = TicketStatusForm(instance=ticket, user=request.user)

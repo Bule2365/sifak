@@ -10,7 +10,7 @@ Pengelolaan kerusakan fasilitas kampus (seperti AC rusak, lampu mati, kursi rusa
 
 - Laporan sulit dilacak dan memantau perkembangannya.
 - Tidak ada transparansi mengenai status perbaikan.
-- Petugas kesulitan mengelolaPrioritas dan penugasan laporan.
+- Petugas kesulitan mengelola prioritas dan penugasan laporan.
 - Admin tidak memiliki data statistik untuk evaluasi fasilitas.
 
 ## Identifikasi masalah

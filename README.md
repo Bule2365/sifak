@@ -85,6 +85,8 @@ sifak-django/
     └── USER_GUIDE.md
 ```
 
+*Catatan: `db.sqlite3` dan `.venv/` tidak diunggah ke GitHub (terdaftar di `.gitignore`).*
+
 ## Persyaratan sistem
 
 - Python 3.10 atau lebih baru
@@ -149,5 +151,18 @@ cp db.sqlite3.backup db.sqlite3
 - Password di-hash menggunakan mekanisme bawaan Django.
 - CSRF protection diaktifkan untuk semua form.
 - Role-Based Access Control diterapkan pada semua halaman.
-- Secret key disimpan di settings.py (ubah untuk produksi).
-- DEBUG harus diatur False pada produksi.
+- `SECRET_KEY` diambil dari environment variable `DJANGO_SECRET_KEY` (tidak ditulis langsung di source code).
+- `DEBUG` diatur melalui environment variable `DJANGO_DEBUG` (harus `False` pada produksi).
+- `ALLOWED_HOSTS` diatur melalui environment variable `DJANGO_ALLOWED_HOSTS`.
+- Static files dikumpulkan dengan `python manage.py collectstatic --noinput` sebelum deployment.
+
+## Konfigurasi Production (Environment Variables)
+
+Buat file `.env` (tidak diunggah ke Git) atau atur environment variable pada server:
+
+```
+DJANGO_SECRET_KEY=your-secret-key-here
+DJANGO_DEBUG=False
+DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost,username.pythonanywhere.com
+DJANGO_CSRF_TRUSTED_ORIGINS=https://username.pythonanywhere.com
+```

@@ -40,7 +40,7 @@ SIFAK menggunakan arsitektur Django sederhana dengan pemisahan tanggung jawab:
 | Field | Tipe | Keterangan |
 |-------|------|------------|
 | id | AutoField | Primary key |
-| ticket_number | CharField | Nomor tiket (SIFAK-TAHUN-XXXX) |
+| ticket_number | CharField | Nomor tiket (SIFAK-TAHUN-XXXXX) |
 | title | CharField | Judul laporan |
 | description | TextField | Deskripsi kerusakan |
 | category | ForeignKey | Referensi ke Category |
@@ -117,7 +117,7 @@ erDiagram
 ### Pembuatan tiket (Mahasiswa)
 1. Mahasiswa mengisi form laporan (judul, kategori, lokasi, deskripsi).
 2. Sistem membuat tiket dengan status BARU dan prioritas SEDANG.
-3. Sistem generate nomor tiket: SIFAK-TAHUR-XXXXXX.
+3. Sistem generate nomor tiket: SIFAK-TAHUN-XXXXX.
 4. Sistem membuat TicketHistory awal.
 
 ### Perubahan status (Petugas/Admin)

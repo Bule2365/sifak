@@ -39,11 +39,11 @@ Pengujian dilakukan menggunakan Django TestCase untuk unit test dan integration 
 ## Hasil pengujian aktual
 
 ```
-Ran 15 tests
+Ran 24 tests
 OK
 ```
 
-Semua 15 test case berhasil lolos tanpa error atau failure.
+Semua 24 test case berhasil lolos tanpa error atau failure.
 
 ### Detail test case
 
@@ -64,6 +64,15 @@ Semua 15 test case berhasil lolos tanpa error atau failure.
 | test_csv_export_mahasiswa_only_own | PASS |
 | test_csv_export_petugas_all | PASS |
 | test_dashboard_stats_from_db | PASS |
+| test_history_old_status_baru_ke_diverifikasi | PASS |
+| test_history_diverifikasi_ke_diproses | PASS |
+| test_history_diproses_ke_selesai | PASS |
+| test_history_transaksi_ilegal_tidak_membuat_riwayat | PASS |
+| test_history_catatan_dan_pengguna_tersimpan | PASS |
+| test_superuser_can_access_admin | PASS |
+| test_petugas_biasa_tidak_can_access_admin | PASS |
+| test_mahasiswa_tidak_can_access_admin | PASS |
+| test_registrasi_publik_hanya_mahasiswa | PASS |
 
 ## Daftar bug yang ditemukan dan penyelesaiannya
 
@@ -71,8 +80,9 @@ Semua 15 test case berhasil lolos tanpa error atau failure.
 |-----|----------|--------------|
 | `NoReverseMatch: Reverse for 'dashboard'` | URL name 'dashboard' tidak ditemukan karena `app_name = 'reports'` | Mengganti semua `url 'dashboard'` menjadi `url 'reports:dashboard'` dan `redirect('dashboard')` menjadi `redirect('reports:dashboard')` |
 | `assertFormError` gagal | Django 6.1 merespons sebagai `HttpResponse` bukan `TemplateResponse` | Mengganti `assertFormError` dengan pengecekan `response.context['form'].errors` |
-| `old_status` bernilai baru setelah `form.is_valid()` | Django 6.1 `ModelForm.full_clean()` memanggil `construct_instance()` yang memperbarui instance selama validasi | Capture `old_status` sebelum memanggil `form.is_valid()` |
+| `old_status` bernilai baru setelah `form.is_valid()` | Django 6.1 `ModelForm.full_clean()` memanggil `construct_instance()` yang memperbarui instance selama validasi | Pindahkan pembuatan `TicketHistory` dari `TicketStatusForm.save()` ke view, capture `old_status` sebelum `form.is_valid()`, gunakan `transaction.atomic()` |
 | `IntegrityError: NOT NULL constraint failed: reporter_id` | Ticket model memerlukan reporter saat dibuat | Pastikan reporter selalu diisi saat create tiket |
+| Tiket tidak muncul di `/all/` | Template menggunakan `tickets.object_list` (list) bukan `page_obj.object_list` (Page object) | Ganti semua referensi `tickets.*` dengan `page_obj.*`, fix akses `assigned_to` yang bisa `None` |
 
 ## Cara menjalankan pengujian
 
@@ -87,4 +97,17 @@ python manage.py test
 ```bash
 python manage.py check
 python manage.py makemigrations --check --dry-run
+python manage.py check --deploy
 ```
+
+## Konfigurasi Production
+
+Sebelum deployment ke production (PythonAnywhere), pastikan:
+
+1. Set environment variable `DJANGO_SECRET_KEY` dengan nilai baru (jangan gunakan nilai development).
+2. Set `DJANGO_DEBUG=False`.
+3. Set `DJANGO_ALLOWED_HOSTS` dengan domain production.
+4. Jalankan `python manage.py collectstatic --noinput`.
+5. Jalankan `python manage.py check --deploy` untuk verifikasi keamanan.
+
+

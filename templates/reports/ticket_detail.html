@@ -29,7 +29,7 @@
         </div>
         <div class="detail-field">
             <label>Ditugaskan Kepada</label>
-            <p>{{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username|default:"Belum ditugaskan" }}</p>
+            <p>{% if ticket.assigned_to %}{{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username }}{% else %}Belum ditugaskan{% endif %}</p>
         </div>
         <div class="detail-field">
             <label>Deskripsi</label>
@@ -51,7 +51,7 @@
     {% for history in histories %}
         <div class="history-item">
             <div class="history-meta">
-                <strong>{{ history.updated_by.get_full_name|default:history.updated_by.username|default:"Sistem" }}</strong>
+                <strong>{% if history.updated_by %}{{ history.updated_by.get_full_name|default:history.updated_by.username }}{% else %}Sistem{% endif %}</strong>
                 <span style="margin-left: 0.5rem; color: var(--text-muted);">{{ history.created_at|date:"d M Y H:i" }}</span>
                 {% if history.old_status %}
                     <span style="margin-left: 0.5rem;">{{ history.old_status }} &rarr; {{ history.new_status }}</span>
